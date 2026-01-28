@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Panel - Projetos</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#0f0f0f; color:#fff; padding:40px }
+    .box { background:#1b1b1b; padding:20px; border-radius:10px; max-width:700px; margin:auto }
+    input, textarea, button, select { width:100%; padding:10px; margin-top:10px; border-radius:6px; border:none }
+    button { cursor:pointer; background:#4f46e5; color:white }
+    .project { background:#262626; padding:15px; margin-top:15px; border-radius:8px }
+    .hidden { display:none }
+  </style>
+</head>
+<body>
+
+<div class="box" id="loginBox">
+  <h2>Admin Login</h2>
+  <input id="user" placeholder="Usuário" />
+  <input id="pass" type="password" placeholder="Senha" />
+  <button onclick="login()">Entrar</button>
+</div>
+
+<div class="box hidden" id="adminPanel">
+  <h2>Painel Admin</h2>
+
+  <select id="folderSelect"></select>
+  <input id="newFolder" placeholder="Nova pasta (opcional)" />
+  <button onclick="createFolder()">Criar pasta</button>
+
+  <hr>
+
+  <input id="title" placeholder="Título do projeto" />
+  <textarea id="desc" placeholder="Descrição"></textarea>
+  <button onclick="saveProject()">Salvar projeto</button>
+
+  <div id="projects"></div>
+</div>
+
+<script>
+  const ADMIN_USER = "lucca";
+  const ADMIN_PASS = "admin123";
+
+  function login() {
+    if (user.value === ADMIN_USER && pass.value === ADMIN_PASS) {
+      loginBox.classList.add('hidden');
+      adminPanel.classList.remove('hidden');
+      loadFolders();
+    } else {
+      alert('Acesso negado');
+    }
+  }
+
+  function getData() {
+    return JSON.parse(localStorage.getItem('adminData') || '{}');
+  }
+
+  function saveData(data) {
+    localStorage.setItem('adminData', JSON.stringify(data));
+  }
+
+  function loadFolders() {
+    const data = getData();
+    folderSelect.innerHTML = '';
+
+    Object.keys(data).forEach(folder => {
+      const opt = document.createElement('option');
+      opt.value = folder;
+      opt.textContent = folder;
+      folderSelect.appendChild(opt);
+    });
+
+    if (folderSelect.options.length === 0) {
+      createFolder('principal');
+    }
+
+    loadProjects();
+  }
+
+  function createFolder(name) {
+    const folderName = name || newFolder.value.trim();
+    if (!folderName) return;
+
+    const data = getData();
+    if (!data[folderName]) data[folderName] = [];
+
+    saveData(data);
+    newFolder.value = '';
+    loadFolders();
+  }
+
+  function saveProject() {
+    const data = getData();
+    const folder = folderSelect.value;
+
+    data[folder].push({
+      title: title.value,
+      desc: desc.value,
+      date: new Date().toLocaleString()
+    });
+
+    saveData(data);
+    title.value = '';
+    desc.value = '';
+    loadProjects();
+  }
+
+  function loadProjects() {
+    const data = getData();
+    const folder = folderSelect.value;
+    projects.innerHTML = '';
+
+    (data[folder] || []).forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'project';
+      div.innerHTML = `<h3>${p.title}</h3><p>${p.desc}</p><small>${p.date}</small>`;
+      projects.appendChild(div);
+    });
+  }
+
+  folderSelect.onchange = loadProjects;
+</script>
+
+</body>
+</html>
